@@ -37,7 +37,14 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
-  if (new URL(request.url).origin !== self.location.origin) return;   // other sites: network only
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;   // other sites: network only
+  if (request.mode === 'navigate') {
+    // Only the app's own page is answered from the cache. Other pages under the same folder (an old
+    // preview/ link, say) go to the network, so the app is never shown at a path where its files don't resolve.
+    const home = new URL(self.registration.scope).pathname;
+    if (url.pathname !== home && url.pathname !== home + 'index.html') return;
+  }
   event.respondWith(answer(request));
 });
 
